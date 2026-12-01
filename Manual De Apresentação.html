@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manual Didático — RH System Full-Stack</title>
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --bg-card: #111827;
+      --bg-card-alt: #0f172a;
+      --border: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-soft: rgba(99, 102, 241, 0.15);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --rose: #f43f5e;
+      --sky: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Barra de Progresso Superior */
+    .progress-wrapper {
+      width: 100%;
+      height: 5px;
+      background: var(--border);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, var(--primary), var(--emerald));
+      transition: width 0.35s ease;
+    }
+
+    /* Cabeçalho da Apresentação */
+    header {
+      padding: 18px 40px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.9);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+    }
+
+    .kbd-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    kbd {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    /* Container Principal dos Slides */
+    main {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 48px;
+      overflow-y: auto;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1140px;
+      animation: fadeSlide 0.35s ease forwards;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: var(--primary-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      line-height: 1.15;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #ffffff 30%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: 2rem;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      font-size: 1.08rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 820px;
+      margin-bottom: 26px;
+    }
+
+    /* Grids e Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .card ul {
+      padding-left: 18px;
+      margin-top: 8px;
+    }
+
+    .card li {
+      margin-bottom: 6px;
+    }
+
+    /* Badges e Pills */
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .pill {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Fluxo de Arquitetura */
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 22px 0;
+      flex-wrap: wrap;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 150px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .flow-step strong {
+      display: block;
+      font-size: 0.95rem;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .flow-step span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .flow-arrow {
+      font-size: 1.4rem;
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    /* Destaques Coloridos */
+    .highlight-box {
+      margin-top: 18px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #a7f3d0;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .highlight-amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    /* Tabela Didática */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg-card-alt);
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    td {
+      color: var(--text-muted);
+    }
+
+    td strong {
+      color: #ffffff;
+    }
+
+    .code-inline {
+      font-family: monospace;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #38bdf8;
+      border: 1px solid var(--border);
+      font-size: 0.85em;
+    }
+
+    /* Rodapé de Navegação */
+    footer {
+      padding: 14px 40px;
+      border-top: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.95);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slide-counter {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 {
+        grid-template-columns: 1fr;
+      }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.5rem; }
+      main { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de progresso -->
+  <div class="progress-wrapper">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>MANUAL TÉCNICO & DIDÁTICO — RH SYSTEM</span>
+    </div>
+    <div class="kbd-hint">
+      <span>Navegação:</span>
+      <kbd>←</kbd>
+      <kbd>→</kbd>
+    </div>
+  </header>
+
+  <!-- Slides -->
+  <main>
+
+    <!-- SLIDE 1: CAPA -->
+    <section class="slide active">
+      <span class="tag">Documentação de Arquitetura & Produto</span>
+      <h1>RH System: Engenharia de Software Aplicada à Gestão de Pessoas</h1>
+      <p class="subtitle">
+        Um guia completo sobre como funciona um sistema corporativo de Recursos Humanos,
+        como estruturamos o projeto desde a modelagem de dados até as regras trabalhistas CLT,
+        e como cada camada da aplicação se comunica.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Planejamento & Dados</h3>
+          <p>Levantamento de requisitos, regras de negócio CLT e Diagrama Entidade-Relacionamento (DER) antes de codificar.</p>
+        </div>
+        <div class="card">
+          <h3>2. Back-end & Segurança</h3>
+          <p>API REST em Node.js, Express e TypeScript com autenticação JWT, RBAC e SQL isolado em repositórios.</p>
+        </div>
+        <div class="card">
+          <h3>3. Front-end & Experiência</h3>
+          <p>Interface reativa em React + Tailwind CSS com controle de permissões, holerite analítico e Modo Claro/Escuro.</p>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <span class="pill">TypeScript</span>
+        <span class="pill">Node.js + Express</span>
+        <span class="pill">MySQL Relacional</span>
+        <span class="pill">React + Tailwind CSS</span>
+        <span class="pill">JWT + Bcrypt</span>
+        <span class="pill">Regras CLT (INSS / IRRF / FGTS)</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: COMO FUNCIONA UM SISTEMA DE RH -->
+    <section class="slide">
+      <span class="tag">01. Fundamentos de Negócio</span>
+      <h2>O que é e como funciona um Sistema de RH?</h2>
+      <p class="subtitle">
+        Um sistema de Recursos Humanos (HRIS) centraliza todo o ciclo de vida do colaborador dentro da empresa,
+        garantindo conformidade legal, rastreabilidade financeira e segurança das informações.
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <strong>1. Estrutura</strong>
+          <span>Criação de departamentos, centros de custo e pisos salariais.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>2. Admissão</strong>
+          <span>Cadastro documental (CPF, CTPS, PIS), lotação e criação de acesso.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>3. Rotina & Carreira</strong>
+          <span>Promoções, reajustes salariais, férias, atestados e licenças.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>4. Folha CLT</strong>
+          <span>Cálculo de proventos, impostos retidos, encargos e holerite.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>5. Desligamento</strong>
+          <span>Encerramento contratual e revogação imediata de login.</span>
+        </div>
+      </div>
+
+      <div class="highlight-box">
+        <strong>Por que não usar planilhas?</strong> Planilhas não possuem integridade referencial, permitem apagar histórico salarial sem rastro, não bloqueiam conflitos de férias e expõem dados sensíveis (salários e CPFs) sem controle de perfil.
+      </div>
+    </section>
+
+    <!-- SLIDE 3: COMO COMEÇAMOS O PROJETO -->
+    <section class="slide">
+      <span class="tag">02. Engenharia Antes do Código</span>
+      <h2>O que fizemos para começar o sistema</h2>
+      <p class="subtitle">
+        Para evitar retrabalho e falhas de lógica, seguimos um fluxo profissional de engenharia de software em 4 etapas antes de criar os arquivos da aplicação.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Etapa 1: Requisitos Funcionais (RF)</h3>
+          <p>Mapeamos tudo o que o sistema precisava fazer na prática:</p>
+          <ul>
+            <li>Cadastrar departamentos, cargos e pisos salariais;</li>
+            <li>Admitir, promover e desligar colaboradores;</li>
+            <li>Solicitar e aprovar férias/ausências sem sobreposição;</li>
+            <li>Gerar folha mensal individual ou em lote com status.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Etapa 2: Regras de Negócio & RNF</h3>
+          <p>Definimos as travas de segurança e leis trabalhistas:</p>
+          <ul>
+            <li>Nenhum salário pode ser inferior ao piso do cargo ou mínimo CLT;</li>
+            <li>Validação matemática real dos dígitos do CPF;</li>
+            <li>Senhas nunca são salvas em texto puro (hash bcrypt);</li>
+            <li>Separação rigorosa entre SQL e regras de negócio.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Etapa 3: Modelagem de Dados (DER)</h3>
+          <p>Desenhamos as entidades, cardinalidades (<span class="code-inline">1:1</span>, <span class="code-inline">1:N</span>) e chaves estrangeiras no MySQL Workbench antes de criar qualquer rota.</p>
+        </div>
+
+        <div class="card">
+          <h3>Etapa 4: Padronização de API & Tipos</h3>
+          <p>Definimos contratos RESTful claros (<span class="code-inline">GET</span>, <span class="code-inline">POST</span>, <span class="code-inline">PUT</span>, <span class="code-inline">PATCH</span>, <span class="code-inline">DELETE</span>) e tipagem estrita em TypeScript no back e no front.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: MODELAGEM DO BANCO DE DADOS -->
+    <section class="slide">
+      <span class="tag">03. Banco de Dados Relacional (MySQL)</span>
+      <h2>A Estrutura das Tabelas e Integridade</h2>
+      <p class="subtitle">
+        O banco foi modelado para impedir registros órfãos e preservar o histórico trabalhista mesmo anos após o desligamento de um funcionário.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3><span class="code-inline">usuarios</span></h3>
+          <p>Armazena credenciais de login (<span class="code-inline">email</span>, <span class="code-inline">senha_hash</span>), nível de acesso (<span class="code-inline">role</span>) e flag <span class="code-inline">ativo</span>.</p>
+        </div>
+
+        <div class="card">
+          <h3><span class="code-inline">departamentos</span></h3>
+          <p>Unidades organizacionais com código único de <span class="code-inline">centro_custo</span> e controle de ativação lógica (soft delete).</p>
+        </div>
+
+        <div class="card">
+          <h3><span class="code-inline">cargos</span></h3>
+          <p>Define <span class="code-inline">titulo</span>, senioridade (<span class="code-inline">JUNIOR</span> a <span class="code-inline">GESTAO</span>) e o <span class="code-inline">salario_base</span> mínimo obrigatório.</p>
+        </div>
+
+        <div class="card">
+          <h3><span class="code-inline">colaboradores</span></h3>
+          <p>Tabela central: liga <span class="code-inline">usuario_id</span>, <span class="code-inline">departamento_id</span>, <span class="code-inline">cargo_id</span> e auto-relacionamento de <span class="code-inline">gestor_id</span>.</p>
+        </div>
+
+        <div class="card">
+          <h3><span class="code-inline">historico_movimentacoes</span></h3>
+          <p>Trilha de auditoria imutável: registra cargo/salário anterior e novo, motivo e quem aprovou a mudança.</p>
+        </div>
+
+        <div class="card">
+          <h3><span class="code-inline">ferias_ausencias</span> & <span class="code-inline">folha</span></h3>
+          <p>Controlam períodos de ausência e os holerites mensais com chave única <span class="code-inline">(colaborador_id, competencia)</span>.</p>
+        </div>
+      </div>
+
+      <div class="highlight-box highlight-amber">
+        <strong>Proteção de Histórico:</strong> Usamos <span class="code-inline">ON DELETE RESTRICT</span> nas chaves estrangeiras e inativação lógica (<span class="code-inline">ativo = FALSE</span>). Assim, um cargo ou departamento com colaboradores vinculados nunca pode ser apagado acidentalmente.
+      </div>
+    </section>
+
+    <!-- SLIDE 5: ARQUITETURA DO BACK-END -->
+    <section class="slide">
+      <span class="tag">04. Engenharia de Software</span>
+      <h2>Arquitetura em Camadas no Back-end</h2>
+      <p class="subtitle">
+        Cada requisição HTTP atravessa camadas bem definidas. Isso facilita a manutenção, evita código duplicado e permite trocar o banco de dados no futuro sem alterar as regras CLT.
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <strong>1. Routes + Middlewares</strong>
+          <span>Valida o token JWT e verifica se o perfil tem permissão.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>2. Controllers</strong>
+          <span>Recebe <span class="code-inline">req.body</span> / <span class="code-inline">params</span> e devolve o status HTTP adequado.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>3. Services</strong>
+          <span>Coração do sistema: valida CPF, pisos, datas e calcula impostos CLT.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>4. Repositories</strong>
+          <span>Única camada que conhece SQL e executa queries parametrizadas.</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Por que isolar o SQL nos Repositories?</h3>
+          <p>Controllers e Services ficam limpos, focados apenas em regras de negócio. Além disso, o uso de placeholders (<span class="code-inline">WHERE id = ?</span>) elimina vulnerabilidades de <strong>SQL Injection</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Transações Atômicas (<span class="code-inline">BEGIN / COMMIT</span>)</h3>
+          <p>Na admissão e no desligamento, atualizamos duas tabelas juntas (<span class="code-inline">usuarios</span> e <span class="code-inline">colaboradores</span>). Se algo falhar no meio, o <span class="code-inline">ROLLBACK</span> desfaz tudo automaticamente.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: SEGURANÇA E RBAC -->
+    <section class="slide">
+      <span class="tag">05. Segurança & Governança</span>
+      <h2>Autenticação JWT e Controle de Acesso (RBAC)</h2>
+      <p class="subtitle">
+        Em um sistema de RH, nem todos podem ver salários ou aprovar férias. Implementamos controle de acesso baseado em papéis (Role-Based Access Control) no back-end e no front-end.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Perfil (Role)</th>
+            <th>Escopo de Visibilidade</th>
+            <th>Permissões no Sistema</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>ADMIN_RH</strong></td>
+            <td>Toda a empresa</td>
+            <td>Acesso total: estrutura, admissões, promoções, desligamentos, aprovação de férias e processamento da folha.</td>
+          </tr>
+          <tr>
+            <td><strong>GESTOR</strong></td>
+            <td>Apenas seus liderados diretos</td>
+            <td>Consulta dados da equipe subordinada, acompanha ausências do time e visualiza seus próprios holerites.</td>
+          </tr>
+          <tr>
+            <td><strong>COLABORADOR</strong></td>
+            <td>Apenas o próprio registro</td>
+            <td>Autoatendimento: consulta dados cadastrais, solicita férias/atestados e visualiza/imprime seus holerites.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="highlight-box">
+        <strong>Segurança em Profundidade:</strong> Ocultar botões no React melhora a usabilidade, mas a segurança real acontece no middleware do Express, que valida a assinatura do token <strong>JWT</strong> e bloqueia requisições não autorizadas com status <span class="code-inline">403 Forbidden</span>.
+      </div>
+    </section>
+
+    <!-- SLIDE 7: CICLO DE VIDA DO COLABORADOR -->
+    <section class="slide">
+      <span class="tag">06. Gestão de Pessoas</span>
+      <h2>Admissão, Movimentações e Desligamento</h2>
+      <p class="subtitle">
+        Cada etapa da jornada do colaborador possui validações automáticas para manter a consistência cadastral e jurídica.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Admissão Validada</h3>
+          <ul>
+            <li>Cálculo matemático dos dígitos verificadores do <strong>CPF</strong>;</li>
+            <li>Registro de regime (<span class="code-inline">CLT</span>, <span class="code-inline">ESTAGIO</span>, <span class="code-inline">PJ</span>), CTPS e PIS/PASEP;</li>
+            <li>Bloqueio de salário abaixo do piso do cargo;</li>
+            <li>Criação automática do login com senha criptografada.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Promoções & Auditoria</h3>
+          <ul>
+            <li>Atualiza cargo e salário atual do colaborador;</li>
+            <li>Exige justificativa obrigatória para auditoria;</li>
+            <li>Grava automaticamente o antes e o depois na tabela <span class="code-inline">historico_movimentacoes</span>;</li>
+            <li>Permite consultar toda a evolução salarial na linha do tempo.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Férias & Desligamento</h3>
+          <ul>
+            <li>Impede solicitar férias com datas sobrepostas;</li>
+            <li>Impede que o próprio solicitante aprove suas férias;</li>
+            <li>No desligamento, valida se <span class="code-inline">data_demissao >= data_admissao</span> e desativa o acesso imediatamente.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: MOTOR DA FOLHA DE PAGAMENTO CLT -->
+    <section class="slide">
+      <span class="tag">07. Regras Trabalhistas</span>
+      <h2>Como funciona o Cálculo da Folha CLT</h2>
+      <p class="subtitle">
+        O módulo de folha permite gerar holerites individualmente ou processar toda a empresa em lote para uma competência (<span class="code-inline">AAAA-MM</span>).
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Composição do Holerite</h3>
+          <ul>
+            <li><strong>Proventos (+):</strong> Salário Contratual + Adicionais (horas extras, gratificações).</li>
+            <li><strong>INSS (-):</strong> Calculado por faixas progressivas sobre o bruto (apenas para regime CLT).</li>
+            <li><strong>IRRF (-):</strong> Base de cálculo deduzida do INSS e do valor por dependente legal, aplicando tabela progressiva.</li>
+            <li><strong>Vale-Transporte (-):</strong> Desconto legal limitado a 6% do salário base para optantes.</li>
+            <li><strong>FGTS (8%):</strong> Calculado como encargo patronal (não desconta do líquido do colaborador).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Máquina de Estados da Folha</h3>
+          <p>Para evitar alterações indevidas após o pagamento, cada holerite segue um fluxo rígido de status:</p>
+          <ul>
+            <li><strong>1. RASCUNHO:</strong> Holerite recém-calculado; permite recalcular adicionais ou descontos.</li>
+            <li><strong>2. FECHADA:</strong> Conferido pelo RH e bloqueado contra recálculos.</li>
+            <li><strong>3. PAGA:</strong> Pagamento efetivado com registro da <span class="code-inline">data_pagamento</span>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: FRONT-END E EXPERIÊNCIA DO USUÁRIO -->
+    <section class="slide">
+      <span class="tag">08. Interface & Usabilidade</span>
+      <h2>Front-end Moderno em React + Tailwind CSS</h2>
+      <p class="subtitle">
+        A interface foi projetada para produtividade diária do RH e clareza visual para o colaborador.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Arquitetura do Front-end</h3>
+          <ul>
+            <li><strong>Context API (<span class="code-inline">AuthContext</span> & <span class="code-inline">ThemeContext</span>):</strong> Gerenciamento global de sessão e tema;</li>
+            <li><strong>Cliente HTTP Centralizado (<span class="code-inline">api.ts</span>):</strong> Injeta automaticamente o <span class="code-inline">Bearer Token</span> e trata erros da API;</li>
+            <li><strong>TypeScript Estrito:</strong> Interfaces espelhadas com os retornos do back-end.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Recursos Visuais e Funcionais</h3>
+          <ul>
+            <li><strong>Modo Claro e Modo Escuro:</strong> Alternância instantânea salva no <span class="code-inline">localStorage</span>;</li>
+            <li><strong>Dashboard Executivo:</strong> KPIs em tempo real de quadro ativo, pendências e consolidado tributário;</li>
+            <li><strong>Holerite Analítico:</strong> Modal detalhado com códigos de eventos, totais e botão de impressão/PDF.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: CONCLUSÃO E PRÓXIMOS PASSOS -->
+    <section class="slide">
+      <span class="tag">09. Encerramento & Visão de Futuro</span>
+      <h2>Resultados Alcançados e Evolução</h2>
+      <p class="subtitle">
+        O RH System entrega um ciclo completo de gestão trabalhista com código organizado, tipado, seguro e pronto para escalar.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>O que consolidamos neste projeto</h3>
+          <ul>
+            <li>Modelagem relacional sólida e normalizada;</li>
+            <li>Separação clara entre apresentação, regras de negócio e acesso a dados;</li>
+            <li>Implementação fiel de regras CLT (CPF, pisos, INSS, IRRF, VT e FGTS);</li>
+            <li>Interface responsiva com controle de acesso por perfil.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Próximos passos do Roadmap</h3>
+          <ul>
+            <li>Exportação nativa de relatórios e holerites em PDF/Excel;</li>
+            <li>Módulo de Ponto Eletrônico, Banco de Horas e Horas Extras;</li>
+            <li>Cálculo de 13º Salário, Férias + 1/3 e Rescisão Contratual;</li>
+            <li>Containerização com Docker e deploy em nuvem.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="highlight-box">
+        <strong>Apresentação concluída!</strong> Utilize as teclas <kbd>←</kbd> e <kbd>→</kbd> caso queira revisar qualquer etapa da arquitetura.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer>
+    <div class="slide-counter" id="slideCounter">Slide 1 de 10</div>
+    <div class="nav-buttons">
+      <button type="button" id="prevBtn" onclick="changeSlide(-1)">← Anterior</button>
+      <button type="button" id="nextBtn" onclick="changeSlide(1)">Próximo →</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const progressBar = document.getElementById('progressBar');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    let currentIndex = 0;
+
+    function updatePresentation() {
+      slides.forEach((slide, index) => {
+        slide.classList.toggle('active', index === currentIndex);
+      });
+
+      const total = slides.length;
+      const currentNumber = currentIndex + 1;
+      const percentage = (currentNumber / total) * 100;
+
+      progressBar.style.width = `${percentage}%`;
+      slideCounter.textContent = `Slide ${currentNumber} de ${total}`;
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === total - 1;
+    }
+
+    function changeSlide(direction) {
+      const target = currentIndex + direction;
+      if (target >= 0 && target < slides.length) {
+        currentIndex = target;
+        updatePresentation();
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        changeSlide(1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        changeSlide(-1);
+      }
+    });
+
+    updatePresentation();
+  </script>
+</body>
+</html>

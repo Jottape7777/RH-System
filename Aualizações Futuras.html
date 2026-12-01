@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manual de Evolução & Roadmap — RH System</title>
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --bg-card: #111827;
+      --bg-card-alt: #0f172a;
+      --border: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-soft: rgba(99, 102, 241, 0.15);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.15);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Barra de Progresso Superior */
+    .progress-wrapper {
+      width: 100%;
+      height: 5px;
+      background: var(--border);
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, var(--primary), var(--sky), var(--emerald));
+      transition: width 0.35s ease;
+    }
+
+    /* Cabeçalho */
+    header {
+      padding: 18px 40px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.9);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .kbd-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    kbd {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--text-main);
+    }
+
+    /* Área Principal */
+    main {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 48px;
+      overflow-y: auto;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1140px;
+      animation: fadeSlide 0.35s ease forwards;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: var(--primary-soft);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      margin-bottom: 14px;
+    }
+
+    .tag-emerald {
+      background: var(--emerald-soft);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .tag-amber {
+      background: var(--amber-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .tag-sky {
+      background: var(--sky-soft);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    h1 {
+      font-size: 2.75rem;
+      line-height: 1.15;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #ffffff 30%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h2 {
+      font-size: 2rem;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      font-size: 1.06rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 840px;
+      margin-bottom: 24px;
+    }
+
+    /* Grids e Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .card ul {
+      padding-left: 18px;
+      margin-top: 8px;
+    }
+
+    .card li {
+      margin-bottom: 6px;
+    }
+
+    .card-accent-emerald { border-top: 3px solid var(--emerald); }
+    .card-accent-amber { border-top: 3px solid var(--amber); }
+    .card-accent-sky { border-top: 3px solid var(--sky); }
+    .card-accent-primary { border-top: 3px solid var(--primary); }
+
+    /* Pills */
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .pill {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    /* Fluxo */
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .flow-step {
+      flex: 1;
+      min-width: 160px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--emerald);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .flow-step strong {
+      display: block;
+      font-size: 0.95rem;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .flow-step span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .flow-arrow {
+      font-size: 1.4rem;
+      color: var(--emerald);
+      font-weight: bold;
+    }
+
+    /* Boxes de Destaque */
+    .highlight-box {
+      margin-top: 18px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .highlight-emerald {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #a7f3d0;
+    }
+
+    .highlight-amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    /* Tabelas */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 11px 15px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg-card-alt);
+      color: #cbd5e1;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    td {
+      color: var(--text-muted);
+    }
+
+    td strong {
+      color: #ffffff;
+    }
+
+    .code-inline {
+      font-family: monospace;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #38bdf8;
+      border: 1px solid var(--border);
+      font-size: 0.85em;
+    }
+
+    /* Rodapé */
+    footer {
+      padding: 14px 40px;
+      border-top: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.95);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .slide-counter {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.5rem; }
+      main { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Progresso -->
+  <div class="progress-wrapper">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>MANUAL DE EVOLUÇÃO & ROADMAP — RH SYSTEM v2.0+</span>
+    </div>
+    <div class="kbd-hint">
+      <span>Navegação:</span>
+      <kbd>←</kbd>
+      <kbd>→</kbd>
+    </div>
+  </header>
+
+  <!-- Slides -->
+  <main>
+
+    <!-- SLIDE 1: CAPA -->
+    <section class="slide active">
+      <span class="tag tag-emerald">Planejamento Estratégico de Produto</span>
+      <h1>Roadmap de Evolução: O Futuro do RH System</h1>
+      <p class="subtitle">
+        Um guia estruturado com todas as próximas funcionalidades, novas regras trabalhistas CLT
+        e melhorias de infraestrutura planejadas para escalar o sistema com segurança e sem retrabalho.
+      </p>
+
+      <div class="grid-3">
+        <div class="card card-accent-emerald">
+          <h3>Horizonte 1: Curto Prazo</h3>
+          <p>Ganhos rápidos de produtividade: exportação em PDF/Excel, People Analytics e anexos documentais.</p>
+        </div>
+        <div class="card card-accent-amber">
+          <h3>Horizonte 2: Médio Prazo</h3>
+          <p>Expansão trabalhista CLT: ponto eletrônico, 13º salário, férias + 1/3, benefícios e rescisão contratual.</p>
+        </div>
+        <div class="card card-accent-sky">
+          <h3>Horizonte 3: Longo Prazo</h3>
+          <p>Escala e governança: notificações por e-mail, trilha de auditoria global, Docker e deploy em nuvem.</p>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <span class="pill">Arquitetura Modular</span>
+        <span class="pill">Relatórios PDF & CSV</span>
+        <span class="pill">Ponto & Horas Extras</span>
+        <span class="pill">13º Salário & Rescisão</span>
+        <span class="pill">System Logs</span>
+        <span class="pill">Docker & CI/CD</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: ESTRATÉGIA DE EVOLUÇÃO -->
+    <section class="slide">
+      <span class="tag">01. Engenharia de Evolução</span>
+      <h2>Como evoluir o sistema sem quebrar o que já funciona?</h2>
+      <p class="subtitle">
+        Graças à separação em camadas (<span class="code-inline">Controllers → Services → Repositories</span>),
+        novos módulos entram como extensões independentes conectadas ao núcleo de colaboradores e folha.
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <strong>1. Novas Tabelas (DDL)</strong>
+          <span>Criação incremental via migrations sem alterar colunas existentes.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>2. Novos Repositories</strong>
+          <span>Queries SQL isoladas para ponto, benefícios, rescisões e logs.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>3. Integração nos Services</strong>
+          <span>O motor da folha consome horas extras e benefícios automaticamente.</span>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <strong>4. Novas Telas React</strong>
+          <span>Adição de rotas protegidas pelo RBAC já existente.</span>
+        </div>
+      </div>
+
+      <div class="highlight-box highlight-emerald">
+        <strong>Princípio Zero-Regressão:</strong> Nenhuma regra atual de admissão, movimentação ou cálculo base de INSS/IRRF precisa ser reescrita; os novos módulos apenas alimentam variáveis extras no cálculo.
+      </div>
+    </section>
+
+    <!-- SLIDE 3: CURTO PRAZO - RELATÓRIOS -->
+    <section class="slide">
+      <span class="tag tag-emerald">02. Curto Prazo — Produtividade</span>
+      <h2>Exportação de Relatórios em PDF e Excel / CSV</h2>
+      <p class="subtitle">
+        Transformar os dados já processados pelo sistema em documentos oficiais prontos para assinatura,
+        prestação de contas e envio à contabilidade externa.
+      </p>
+
+      <div class="grid-2">
+        <div class="card card-accent-emerald">
+          <h3>Holerite Oficial em PDF</h3>
+          <ul>
+            <li>Geração direta no front-end via <span class="code-inline">jsPDF</span> + <span class="code-inline">jspdf-autotable</span>;</li>
+            <li>Cabeçalho corporativo, dados do colaborador (CPF, CTPS, PIS) e tabela analítica de eventos;</li>
+            <li>Campo de assinatura e carimbo digital de status (<span class="code-inline">FECHADA</span> ou <span class="code-inline">PAGA</span>);</li>
+            <li>Download em lote (ZIP) de todos os holerites da competência.</li>
+          </ul>
+        </div>
+
+        <div class="card card-accent-emerald">
+          <h3>Planilhas Contábeis (XLSX / CSV)</h3>
+          <ul>
+            <li>Exportação consolidada da folha por departamento e <span class="code-inline">centro_custo</span>;</li>
+            <li>Relatório de encargos mensais (INSS retido, IRRF e guia de FGTS 8%);</li>
+            <li>Listagem cadastral completa de colaboradores ativos para eSocial e benefícios;</li>
+            <li>Filtros por competência e status antes da exportação.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: CURTO PRAZO - PEOPLE ANALYTICS E DOCUMENTOS -->
+    <section class="slide">
+      <span class="tag tag-emerald">03. Curto Prazo — Inteligência & Documentos</span>
+      <h2>People Analytics e Gestão de Anexos</h2>
+      <p class="subtitle">
+        Dar visibilidade estratégica para gestores e RH tomarem decisões baseadas em indicadores reais,
+        além de eliminar papéis físicos nos processos de ausência e admissão.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Dashboard Analítico (People Analytics)</h3>
+          <ul>
+            <li><strong>Taxa de Turnover:</strong> Cálculo mensal de rotatividade (admissões vs. desligamentos);</li>
+            <li><strong>Evolução da Folha:</strong> Gráfico comparativo dos últimos 6 ou 12 meses de custo salarial;</li>
+            <li><strong>Distribuição de Equipe:</strong> Proporção por departamento, senioridade e regime (<span class="code-inline">CLT</span>, <span class="code-inline">PJ</span>, <span class="code-inline">ESTAGIO</span>);</li>
+            <li><strong>Alertas Inteligentes:</strong> Aviso automático de período aquisitivo de férias vencendo.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Upload de Atestados e Documentos</h3>
+          <ul>
+            <li>Anexo obrigatório de PDF ou foto ao solicitar ausência do tipo <span class="code-inline">ATESTADO</span>;</li>
+            <li>Dossiê digital do colaborador (RG, CPF, comprovante de residência e contrato assinado);</li>
+            <li>Armazenamento seguro via <span class="code-inline">Multer</span> no back-end ou bucket em nuvem (S3 / Supabase Storage);</li>
+            <li>Visualização direta no modal de aprovação do RH.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: MÉDIO PRAZO - PONTO ELETRÔNICO -->
+    <section class="slide">
+      <span class="tag tag-amber">04. Médio Prazo — Jornada de Trabalho</span>
+      <h2>Ponto Eletrônico, Banco de Horas e Horas Extras</h2>
+      <p class="subtitle">
+        Conectar a rotina diária de horários trabalhados diretamente ao motor da folha de pagamento,
+        automatizando adicionais e descontos de atrasos.
+      </p>
+
+      <div class="grid-3">
+        <div class="card card-accent-amber">
+          <h3>Registro de Batidas</h3>
+          <ul>
+            <li>Marcação de Entrada, Saída Almoço, Volta Almoço e Saída;</li>
+            <li>Registro de timestamp pelo servidor (impede fraude de relógio local);</li>
+            <li>Espelho de ponto mensal visível para colaborador e gestor.</li>
+          </ul>
+        </div>
+
+        <div class="card card-accent-amber">
+          <h3>Banco de Horas & Extras</h3>
+          <ul>
+            <li>Apuração automática de saldo positivo ou negativo diário;</li>
+            <li>Cálculo de <strong>Hora Extra 50%</strong> (dias úteis) e <strong>100%</strong> (domingos/feriados);</li>
+            <li>Cálculo de adicional noturno (22h às 05h).</li>
+          </ul>
+        </div>
+
+        <div class="card card-accent-amber">
+          <h3>Integração com a Folha</h3>
+          <ul>
+            <li>Ao gerar a folha do mês, o sistema soma as horas extras aprovadas no campo <span class="code-inline">adicionais</span>;</li>
+            <li>Faltas injustificadas lançadas automaticamente em <span class="code-inline">outros_descontos</span>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: MÉDIO PRAZO - 13º SALÁRIO E FÉRIAS 1/3 -->
+    <section class="slide">
+      <span class="tag tag-amber">05. Médio Prazo — Rotinas Anuais CLT</span>
+      <h2>Cálculo de 13º Salário e Férias com 1/3 Constitucional</h2>
+      <p class="subtitle">
+        Ampliar o motor de cálculo trabalhista para cobrir os dois principais eventos financeiros anuais previstos na CLT.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>13º Salário (1ª e 2ª Parcelas)</h3>
+          <ul>
+            <li><strong>Avos Proporcionais:</strong> Conta <span class="code-inline">1/12</span> para cada mês com 15 ou mais dias trabalhados no ano;</li>
+            <li><strong>1ª Parcela (até Novembro):</strong> Adiantamento de 50% do valor bruto proporcional, sem descontos de INSS/IRRF;</li>
+            <li><strong>2ª Parcela (até Dezembro):</strong> Valor integral menos o adiantamento, aplicando INSS e IRRF sobre o total e recolhendo FGTS (8%).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Recibo de Férias + 1/3 Constitucional</h3>
+          <ul>
+            <li>Ao aprovar férias no módulo de ausências, gera automaticamente o cálculo financeiro;</li>
+            <li>Soma o salário proporcional aos dias de gozo + <strong>1/3 constitucional</strong>;</li>
+            <li>Opção de <strong>Abono Pecuniário</strong> (venda de até 10 dias de férias);</li>
+            <li>Incidência de INSS, IRRF e FGTS conforme tabela vigente.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: MÉDIO PRAZO - RESCISÃO E BENEFÍCIOS -->
+    <section class="slide">
+      <span class="tag tag-amber">06. Médio Prazo — Rescisão & Benefícios</span>
+      <h2>Motor de Rescisão Contratual e Pacote de Benefícios</h2>
+      <p class="subtitle">
+        Automatizar o cálculo de verbas rescisórias no desligamento e gerenciar benefícios corporativos recorrentes.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Simulador e Cálculo de Rescisão (TRCT)</h3>
+          <p>Ao desligar um colaborador, o sistema calcula as verbas conforme o motivo da saída:</p>
+          <ul>
+            <li><strong>Sem Justa Causa:</strong> Saldo de salário, aviso prévio, férias vencidas/proporcionais + 1/3, 13º proporcional e <strong>multa de 40% do FGTS</strong>;</li>
+            <li><strong>Pedido de Demissão:</strong> Saldo de salário, férias + 1/3 e 13º proporcional (sem multa FGTS);</li>
+            <li><strong>Justa Causa:</strong> Apenas saldo de salário e férias vencidas + 1/3.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Gestão de Benefícios & Variáveis</h3>
+          <ul>
+            <li><strong>Vale-Refeição / Alimentação (VR/VA):</strong> Cálculo por dias úteis trabalhados no mês, descontando feriados e férias;</li>
+            <li><strong>Plano de Saúde / Odontológico:</strong> Desconto fixo mensal ou por coparticipação;</li>
+            <li><strong>Adiantamento Quinzenal:</strong> Lançamento automático no dia 15 com abatimento na folha mensal.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: LONGO PRAZO - AUTOMAÇÃO E AUDITORIA -->
+    <section class="slide">
+      <span class="tag tag-sky">07. Longo Prazo — Governança & Comunicação</span>
+      <h2>Notificações Automáticas e Auditoria Global (System Logs)</h2>
+      <p class="subtitle">
+        Elevar o nível de rastreabilidade corporativa e comunicação proativa entre RH, gestores e colaboradores.
+      </p>
+
+      <div class="grid-2">
+        <div class="card card-accent-sky">
+          <h3>Notificações por E-mail Transacional</h3>
+          <ul>
+            <li>Integração com <span class="code-inline">Nodemailer</span> / Resend / SendGrid;</li>
+            <li><strong>Boas-vindas:</strong> Envio automático de credenciais e link de troca de senha na admissão;</li>
+            <li><strong>Férias e Ausências:</strong> Aviso ao RH quando há nova solicitação e aviso ao colaborador quando aprovada/rejeitada;</li>
+            <li><strong>Folha Paga:</strong> Notificação de holerite disponível no portal.</li>
+          </ul>
+        </div>
+
+        <div class="card card-accent-sky">
+          <h3>Auditoria Global (<span class="code-inline">system_logs</span>)</h3>
+          <ul>
+            <li>Middleware global interceptando rotas de escrita (<span class="code-inline">POST</span>, <span class="code-inline">PUT</span>, <span class="code-inline">PATCH</span>, <span class="code-inline">DELETE</span>);</li>
+            <li>Grava <span class="code-inline">usuario_id</span>, ação executada, entidade afetada, endereço IP e timestamp;</li>
+            <li>Armazena snapshot JSON (<span class="code-inline">dados_anteriores</span> vs. <span class="code-inline">dados_novos</span>) para conformidade com LGPD.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: LONGO PRAZO - INFRAESTRUTURA E CLOUD -->
+    <section class="slide">
+      <span class="tag tag-sky">08. Longo Prazo — DevOps & Escalabilidade</span>
+      <h2>Containerização com Docker, Cloud e CI/CD</h2>
+      <p class="subtitle">
+        Preparar o RH System para rodar de forma padronizada em qualquer servidor e estar disponível online 24/7.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Docker & Docker Compose</h3>
+          <p>Empacotamento do front-end (Nginx), back-end (Node.js) e banco de dados em containers isolados, subindo toda a stack com um único comando <span class="code-inline">docker compose up</span>.</p>
+        </div>
+
+        <div class="card">
+          <h3>Hospedagem em Nuvem</h3>
+          <p>Deploy do front-end na <strong>Vercel</strong>, API Node.js no <strong>Render / Railway</strong> e banco gerenciado em nuvem (MySQL gerenciado ou PostgreSQL no Supabase).</p>
+        </div>
+
+        <div class="card">
+          <h3>Testes Automatizados & CI/CD</h3>
+          <p>Suíte de testes unitários com <strong>Vitest / Jest</strong> validando os cálculos de INSS, IRRF e CPF automaticamente a cada <span class="code-inline">git push</span> via GitHub Actions.</p>
+        </div>
+      </div>
+
+      <div class="highlight-box highlight-amber">
+        <strong>Por que testar cálculos CLT automaticamente?</strong> Tabelas de INSS e IRRF mudam anualmente por lei. Com testes unitários cobrindo cada faixa salarial, você atualiza as alíquotas e garante em segundos que nenhum centavo quebrou.
+      </div>
+    </section>
+
+    <!-- SLIDE 10: MATRIZ RESUMO E ENCERRAMENTO -->
+    <section class="slide">
+      <span class="tag">09. Visão Consolidada</span>
+      <h2>Matriz de Priorização do Roadmap</h2>
+      <p class="subtitle">
+        Resumo executivo das entregas futuras ordenadas por impacto de negócio e complexidade técnica.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Horizonte</th>
+            <th>Entrega / Módulo</th>
+            <th>Impacto no Produto</th>
+            <th>Complexidade</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Curto Prazo</strong></td>
+            <td>Exportação PDF (Holerites) e CSV/Excel</td>
+            <td>Alto — Uso imediato pela contabilidade</td>
+            <td>Baixa</td>
+          </tr>
+          <tr>
+            <td><strong>Curto Prazo</strong></td>
+            <td>People Analytics & Upload de Atestados</td>
+            <td>Alto — Visão gerencial e eliminação de papel</td>
+            <td>Média</td>
+          </tr>
+          <tr>
+            <td><strong>Médio Prazo</strong></td>
+            <td>Ponto Eletrônico, Banco de Horas e Horas Extras</td>
+            <td>Muito Alto — Integração direta com a folha</td>
+            <td>Alta</td>
+          </tr>
+          <tr>
+            <td><strong>Médio Prazo</strong></td>
+            <td>13º Salário, Férias + 1/3 e Rescisão Contratual</td>
+            <td>Muito Alto — Cobertura completa da CLT</td>
+            <td>Alta</td>
+          </tr>
+          <tr>
+            <td><strong>Longo Prazo</strong></td>
+            <td>Notificações E-mail, System Logs, Docker e CI/CD</td>
+            <td>Alto — Governança, LGPD e disponibilidade online</td>
+            <td>Média / Alta</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="highlight-box highlight-emerald">
+        <strong>Manual de Evolução concluído!</strong> Use <kbd>←</kbd> e <kbd>→</kbd> para navegar entre os horizontes do projeto.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer>
+    <div class="slide-counter" id="slideCounter">Slide 1 de 10</div>
+    <div class="nav-buttons">
+      <button type="button" id="prevBtn" onclick="changeSlide(-1)">← Anterior</button>
+      <button type="button" id="nextBtn" onclick="changeSlide(1)">Próximo →</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const progressBar = document.getElementById('progressBar');
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    let currentIndex = 0;
+
+    function updatePresentation() {
+      slides.forEach((slide, index) => {
+        slide.classList.toggle('active', index === currentIndex);
+      });
+
+      const total = slides.length;
+      const currentNumber = currentIndex + 1;
+      const percentage = (currentNumber / total) * 100;
+
+      progressBar.style.width = `${percentage}%`;
+      slideCounter.textContent = `Slide ${currentNumber} de ${total}`;
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === total - 1;
+    }
+
+    function changeSlide(direction) {
+      const target = currentIndex + direction;
+      if (target >= 0 && target < slides.length) {
+        currentIndex = target;
+        updatePresentation();
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        changeSlide(1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        changeSlide(-1);
+      }
+    });
+
+    updatePresentation();
+  </script>
+</body>
+</html>
