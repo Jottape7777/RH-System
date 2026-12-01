@@ -3,7 +3,6 @@ import { AppError } from '../errors/AppError';
 
 interface MySqlError extends Error {
   errno?: number;
-  sqlState?: string;
   code?: string;
 }
 
@@ -19,16 +18,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
   const dbError = err as MySqlError;
 
-  // Erros disparados pelas Triggers do MySQL (SIGNAL SQLSTATE '45000')
-  if (dbError.errno === 1644 || dbError.sqlState === '45000') {
-    res.status(422).json({
-      status: 'error',
-      message: dbError.message,
-    });
-    return;
-  }
-
-  // Violação de UNIQUE KEY (CPF, e-mail, matrícula, competência duplicada)
   if (dbError.errno === 1062) {
     res.status(409).json({
       status: 'error',
@@ -37,7 +26,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
-  // Violação de FOREIGN KEY
   if (dbError.errno === 1452) {
     res.status(400).json({
       status: 'error',

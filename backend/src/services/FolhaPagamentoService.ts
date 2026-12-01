@@ -10,7 +10,7 @@ import {
 } from '../models/FolhaPagamento';
 import { AuthTokenPayload } from '../models/Usuario';
 import {
-  FolhaCalculadaPayload,
+  FolhaCalculadaRecord,
   FolhaPagamentoRepository,
 } from '../repositories/FolhaPagamentoRepository';
 
@@ -27,7 +27,7 @@ export class FolhaPagamentoService {
     adicionais: number,
     outrosDescontos: number,
     regras: RegraTributaria[]
-  ): FolhaCalculadaPayload {
+  ): FolhaCalculadaRecord {
     const salarioBruto = this.round2(colaborador.salario_atual);
     const totalProventos = this.round2(salarioBruto + adicionais);
 
@@ -42,7 +42,7 @@ export class FolhaPagamentoService {
       const regraVt = regras.find((r) => r.tipo === 'VT');
       const regraFgts = regras.find((r) => r.tipo === 'FGTS');
 
-      // 1. Cálculo Progressivo INSS (respeitando o teto da última faixa)
+      // 1. INSS Progressivo (limitado ao teto da última faixa)
       if (faixasInss.length > 0) {
         const ultimaFaixa = faixasInss[faixasInss.length - 1];
         const tetoInss = ultimaFaixa.valor_ate ?? totalProventos;
@@ -59,7 +59,7 @@ export class FolhaPagamentoService {
         );
       }
 
-      // 2. Cálculo Progressivo IRRF (Base: Proventos - INSS - Dedução por Dependentes)
+      // 2. IRRF Progressivo (Base: Proventos - INSS - Dedução por Dependentes)
       if (faixasIrrf.length > 0) {
         const deducaoPorDependente = faixasIrrf[0].deducao_dependente || 0;
         const totalDeducaoDependentes = this.round2(
@@ -81,12 +81,12 @@ export class FolhaPagamentoService {
         );
       }
 
-      // 3. Vale-Transporte (limitado a 6% sobre o salário-base contratual)
+      // 3. Vale-Transporte (teto de 6% sobre o salário-base contratual)
       if (Boolean(colaborador.recebe_vt) && regraVt) {
         descontoVt = this.round2(salarioBruto * (regraVt.aliquota / 100));
       }
 
-      // 4. FGTS (8% encargo patronal — não descontado do salário líquido)
+      // 4. FGTS (8% encargo patronal — não descontado do líquido do colaborador)
       if (regraFgts) {
         fgtsEmpresa = this.round2(totalProventos * (regraFgts.aliquota / 100));
       }
@@ -125,8 +125,14 @@ export class FolhaPagamentoService {
     const scopedFilters: ListFolhaFilter = { ...filters };
 
     if (requester.role === 'COLABORADOR') {
+      if (!requester.colaboradorId) {
+        return { items: [], total: 0, page: filters.page, limit: filters.limit, totalPages: 1 };
+      }
       scopedFilters.colaborador_id = requester.colaboradorId;
     } else if (requester.role === 'GESTOR') {
+      if (!requester.colaboradorId) {
+        return { items: [], total: 0, page: filters.page, limit: filters.limit, totalPages: 1 };
+      }
       scopedFilters.gestor_id = requester.colaboradorId;
     }
 

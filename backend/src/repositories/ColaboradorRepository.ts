@@ -1,5 +1,5 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '../config/database';
+import { pool, withTransaction } from '../config/database';
 import {
   ColaboradorDetalhado,
   CreateColaboradorDTO,
@@ -51,27 +51,22 @@ export class ColaboradorRepository {
       conditions.push('c.id = ?');
       params.push(filters.colaborador_id);
     }
-
     if (filters.gestor_id !== undefined) {
       conditions.push('(c.gestor_id = ? OR c.id = ?)');
       params.push(filters.gestor_id, filters.gestor_id);
     }
-
     if (filters.departamento_id !== undefined) {
       conditions.push('c.departamento_id = ?');
       params.push(filters.departamento_id);
     }
-
     if (filters.cargo_id !== undefined) {
       conditions.push('c.cargo_id = ?');
       params.push(filters.cargo_id);
     }
-
     if (filters.status !== undefined) {
       conditions.push('c.status = ?');
       params.push(filters.status);
     }
-
     if (filters.busca) {
       conditions.push('(c.nome_completo LIKE ? OR c.cpf LIKE ? OR c.matricula LIKE ?)');
       const term = `%${filters.busca}%`;
@@ -141,11 +136,7 @@ export class ColaboradorRepository {
     senhaHash: string,
     role: UserRole
   ): Promise<ColaboradorDetalhado> {
-    const connection = await pool.getConnection();
-
-    try {
-      await connection.beginTransaction();
-
+    const colaboradorId = await withTransaction(async (connection) => {
       const [colabResult] = await connection.execute<ResultSetHeader>(
         `INSERT INTO colaboradores (
           matricula, nome_completo, cpf, email_corporativo, telefone, data_nascimento,
@@ -173,24 +164,19 @@ export class ColaboradorRepository {
         ]
       );
 
-      const colaboradorId = colabResult.insertId;
+      const newId = colabResult.insertId;
 
       await connection.execute<ResultSetHeader>(
-        `INSERT INTO usuarios (colaborador_id, email, senha_hash, role, ativo)
-         VALUES (?, ?, ?, ?, TRUE)`,
-        [colaboradorId, data.email_corporativo, senhaHash, role]
+        `INSERT INTO usuarios (colaborador_id, nome, email, senha_hash, role, ativo)
+         VALUES (?, ?, ?, ?, ?, TRUE)`,
+        [newId, data.nome_completo, data.email_corporativo, senhaHash, role]
       );
 
-      await connection.commit();
+      return newId;
+    });
 
-      const created = await this.findById(colaboradorId);
-      return created!;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    const created = await this.findById(colaboradorId);
+    return created!;
   }
 
   async updateDadosCadastrais(
@@ -256,11 +242,7 @@ export class ColaboradorRepository {
     movimentacao: MovimentacaoColaboradorDTO,
     registradoPorUserId: number
   ): Promise<ColaboradorDetalhado> {
-    const connection = await pool.getConnection();
-
-    try {
-      await connection.beginTransaction();
-
+    await withTransaction(async (connection) => {
       await connection.execute(
         'UPDATE colaboradores SET cargo_id = ?, salario_atual = ? WHERE id = ?',
         [movimentacao.cargo_novo_id, movimentacao.salario_novo, colaboradorId]
@@ -281,17 +263,10 @@ export class ColaboradorRepository {
           registradoPorUserId,
         ]
       );
+    });
 
-      await connection.commit();
-
-      const updated = await this.findById(colaboradorId);
-      return updated!;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    const updated = await this.findById(colaboradorId);
+    return updated!;
   }
 
   async findHistoricoMovimentacoes(
@@ -310,12 +285,12 @@ export class ColaboradorRepository {
         h.motivo,
         h.data_alteracao,
         h.registrado_por,
-        c.nome_completo AS registrado_por_nome
+        COALESCE(c.nome_completo, u.nome) AS registrado_por_nome
       FROM historico_movimentacoes h
       INNER JOIN cargos ca ON ca.id = h.cargo_anterior_id
       INNER JOIN cargos cn ON cn.id = h.cargo_novo_id
       INNER JOIN usuarios u ON u.id = h.registrado_por
-      INNER JOIN colaboradores c ON c.id = u.colaborador_id
+      LEFT JOIN colaboradores c ON c.id = u.colaborador_id
       WHERE h.colaborador_id = ?
       ORDER BY h.data_alteracao DESC, h.id DESC
     `;
@@ -325,11 +300,7 @@ export class ColaboradorRepository {
   }
 
   async desligar(colaboradorId: number, dataDemissao: string): Promise<ColaboradorDetalhado> {
-    const connection = await pool.getConnection();
-
-    try {
-      await connection.beginTransaction();
-
+    await withTransaction(async (connection) => {
       await connection.execute(
         "UPDATE colaboradores SET status = 'DESLIGADO', data_demissao = ? WHERE id = ?",
         [dataDemissao, colaboradorId]
@@ -339,16 +310,9 @@ export class ColaboradorRepository {
         'UPDATE usuarios SET ativo = FALSE WHERE colaborador_id = ?',
         [colaboradorId]
       );
+    });
 
-      await connection.commit();
-
-      const updated = await this.findById(colaboradorId);
-      return updated!;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    const updated = await this.findById(colaboradorId);
+    return updated!;
   }
 }

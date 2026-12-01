@@ -27,8 +27,14 @@ export class FeriasAusenciaService {
     const scopedFilters: ListFeriasAusenciasFilter = { ...filters };
 
     if (requester.role === 'COLABORADOR') {
+      if (!requester.colaboradorId) {
+        return { items: [], total: 0, page: filters.page, limit: filters.limit, totalPages: 1 };
+      }
       scopedFilters.colaborador_id = requester.colaboradorId;
     } else if (requester.role === 'GESTOR') {
+      if (!requester.colaboradorId) {
+        return { items: [], total: 0, page: filters.page, limit: filters.limit, totalPages: 1 };
+      }
       scopedFilters.gestor_id = requester.colaboradorId;
     }
 
@@ -61,11 +67,17 @@ export class FeriasAusenciaService {
     data: CreateFeriasAusenciaDTO,
     requester: AuthTokenPayload
   ): Promise<FeriasAusenciaDetalhada> {
-    // Apenas ADMIN_RH pode lançar solicitação para terceiros; demais perfis lançam para si mesmos
     const targetColaboradorId =
       requester.role === 'ADMIN_RH' && data.colaborador_id
         ? data.colaborador_id
         : requester.colaboradorId;
+
+    if (!targetColaboradorId) {
+      throw new AppError(
+        'Informe o colaborador_id para registrar a solicitação de ausência.',
+        400
+      );
+    }
 
     if (data.data_fim < data.data_inicio) {
       throw new AppError('A data de término não pode ser anterior à data de início.', 422);
@@ -123,7 +135,10 @@ export class FeriasAusenciaService {
       );
     }
 
-    if (registro.colaborador_id === requester.colaboradorId) {
+    if (
+      requester.colaboradorId !== null &&
+      registro.colaborador_id === requester.colaboradorId
+    ) {
       throw new AppError('Você não pode aprovar ou rejeitar a sua própria solicitação.', 403);
     }
 
@@ -132,7 +147,6 @@ export class FeriasAusenciaService {
     let novoStatusColaborador: StatusColaborador | undefined;
 
     if (data.status === 'APROVADO') {
-      // Revalida conflito de datas no ato da aprovação para evitar duplicidade de solicitações pendentes
       const conflito = await this.feriasAusenciaRepository.hasConflitoAprovado(
         registro.colaborador_id,
         dataInicio,

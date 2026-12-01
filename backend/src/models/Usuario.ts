@@ -1,20 +1,35 @@
 export type UserRole = 'ADMIN_RH' | 'GESTOR' | 'COLABORADOR';
 
+export const USER_ROLES_VALIDAS: UserRole[] = ['ADMIN_RH', 'GESTOR', 'COLABORADOR'];
+
 export interface UsuarioAuthData {
   id: number;
-  colaborador_id: number;
+  colaborador_id: number | null;
+  nome: string;
   email: string;
   senha_hash: string;
   role: UserRole;
   ativo: boolean;
-  nome_completo: string;
-  colaborador_status: 'ATIVO' | 'FERIAS' | 'AFASTADO' | 'DESLIGADO';
+  colaborador_status: 'ATIVO' | 'FERIAS' | 'AFASTADO' | 'DESLIGADO' | null;
 }
 
 export interface AuthTokenPayload {
   userId: number;
-  colaboradorId: number;
+  colaboradorId: number | null;
   role: UserRole;
+}
+
+export interface RegisterUsuarioDTO {
+  nome: string;
+  email: string;
+  senha: string;
+  role?: UserRole;
+  colaborador_id?: number | null;
+}
+
+export interface LoginDTO {
+  email: string;
+  senha: string;
 }
 
 declare global {

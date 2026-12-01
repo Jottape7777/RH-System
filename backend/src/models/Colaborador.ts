@@ -18,15 +18,15 @@ export interface Colaborador {
   cpf: string;
   email_corporativo: string;
   telefone: string | null;
-  data_nascimento: string;
+  data_nascimento: string | Date;
   regime_contratacao: RegimeContratacao;
   pis_pasep: string | null;
   ctps_numero: string | null;
   ctps_serie: string | null;
   recebe_vt: boolean;
   dependentes_irrf: number;
-  data_admissao: string;
-  data_demissao: string | null;
+  data_admissao: string | Date;
+  data_demissao: string | Date | null;
   salario_atual: number;
   status: StatusColaborador;
   departamento_id: number;
@@ -81,10 +81,6 @@ export interface MovimentacaoColaboradorDTO {
   cargo_novo_id: number;
   salario_novo: number;
   motivo: string;
-}
-
-export interface DesligamentoColaboradorDTO {
-  data_demissao: string;
 }
 
 export interface ListColaboradoresFilter {

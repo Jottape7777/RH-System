@@ -63,10 +63,6 @@ export interface GerarFolhaIndividualDTO {
   outros_descontos?: number;
 }
 
-export interface GerarFolhaLoteDTO {
-  competencia: string;
-}
-
 export interface AtualizarStatusFolhaDTO {
   status: 'FECHADA' | 'PAGA';
   data_pagamento?: string;

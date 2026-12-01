@@ -1,33 +1,41 @@
-import { Header } from "./components/Header";
-import { Footer } from "./components/Footer";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { Cadastro } from "./components/pages/Cadastro";
-import { Login } from "./components/pages/Login";
-import { Dashboard } from "./components/pages/Dashboard";
+import { useState } from 'react';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
+import { Layout } from './components/Layout';
+import { Login } from './pages/Login';
+import { Dashboard } from './pages/Dashboard';
+import { Estrutura } from './pages/Estrutura';
+import { Colaboradores } from './pages/Colaboradores';
+import { Ferias } from './pages/Ferias';
+import { Folha } from './pages/Folha';
+import type { PageKey } from './types/rh';
 
-function App() {
+function AppContent() {
+  const { isAuthenticated, user } = useAuth();
+  const [activePage, setActivePage] = useState<PageKey>('dashboard');
+
+  if (!isAuthenticated || !user) {
+    return <Login />;
+  }
+
   return (
-    <BrowserRouter>
-      <div className="min-h-screen bg-slate-900 flex flex-col font-sans text-slate-100">
-        <Header />
+    <Layout activePage={activePage} onNavigate={setActivePage}>
+      {activePage === 'dashboard' && <Dashboard onNavigate={setActivePage} />}
+      {activePage === 'estrutura' && <Estrutura />}
+      {activePage === 'colaboradores' && <Colaboradores />}
+      {activePage === 'ferias' && <Ferias />}
+      {activePage === 'folha' && <Folha />}
+    </Layout>
+  );
+}
 
-        <main className="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <Routes>
-            {/* Página Inicial: Formulário de Cadastro do Usuário */}
-            <Route path="/" element={<Cadastro />} />
-            <Route path="/cadastro" element={<Cadastro />} />
-            
-            {/* Página de Autenticação / Login */}
-            <Route path="/login" element={<Login />} />
-            
-            {/* Painel Administrativo / Dashboard Protegido */}
-            <Route path="/dashboard" element={<Dashboard />} />
-          </Routes>
-        </main>
-
-        <Footer />
-      </div>
-    </BrowserRouter>
+export function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

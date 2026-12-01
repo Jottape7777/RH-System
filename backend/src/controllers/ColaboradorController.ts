@@ -6,10 +6,9 @@ import {
   STATUS_COLABORADOR_VALIDOS,
   StatusColaborador,
 } from '../models/Colaborador';
-import { UserRole } from '../models/Usuario';
+import { USER_ROLES_VALIDAS, UserRole } from '../models/Usuario';
 import { ColaboradorService } from '../services/ColaboradorService';
 
-const ROLES_VALIDAS: UserRole[] = ['ADMIN_RH', 'GESTOR', 'COLABORADOR'];
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 export class ColaboradorController {
@@ -61,7 +60,6 @@ export class ColaboradorController {
 
   create = async (req: Request, res: Response): Promise<void> => {
     const body = req.body ?? {};
-    const cpfLimpo = typeof body.cpf === 'string' ? body.cpf.replace(/\D/g, '') : '';
 
     if (typeof body.matricula !== 'string' || body.matricula.trim().length < 3) {
       throw new AppError('A matrícula é obrigatória (mínimo 3 caracteres).', 400);
@@ -69,8 +67,8 @@ export class ColaboradorController {
     if (typeof body.nome_completo !== 'string' || body.nome_completo.trim().length < 3) {
       throw new AppError('O nome completo é obrigatório.', 400);
     }
-    if (cpfLimpo.length !== 11) {
-      throw new AppError('O CPF deve conter exatamente 11 dígitos numéricos.', 400);
+    if (typeof body.cpf !== 'string' || body.cpf.trim().length < 11) {
+      throw new AppError('O CPF é obrigatório.', 400);
     }
     if (typeof body.email_corporativo !== 'string' || !body.email_corporativo.includes('@')) {
       throw new AppError('Informe um e-mail corporativo válido.', 400);
@@ -103,14 +101,17 @@ export class ColaboradorController {
         400
       );
     }
-    if (body.role !== undefined && !ROLES_VALIDAS.includes(body.role)) {
-      throw new AppError(`Perfil de acesso inválido. Valores aceitos: ${ROLES_VALIDAS.join(', ')}.`, 400);
+    if (body.role !== undefined && !USER_ROLES_VALIDAS.includes(body.role)) {
+      throw new AppError(
+        `Perfil de acesso inválido. Valores aceitos: ${USER_ROLES_VALIDAS.join(', ')}.`,
+        400
+      );
     }
 
     const data = await this.colaboradorService.create({
       matricula: body.matricula,
       nome_completo: body.nome_completo,
-      cpf: cpfLimpo,
+      cpf: body.cpf,
       email_corporativo: body.email_corporativo,
       telefone: body.telefone ?? null,
       data_nascimento: body.data_nascimento,

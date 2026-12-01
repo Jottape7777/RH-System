@@ -1,5 +1,6 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '../config/database';
+import { pool, withTransaction } from '../config/database';
+import { StatusColaborador } from '../models/Colaborador';
 import {
   FeriasAusenciaDetalhada,
   ListFeriasAusenciasFilter,
@@ -7,13 +8,12 @@ import {
   StatusAusencia,
   TipoAusencia,
 } from '../models/FeriasAusencia';
-import { StatusColaborador } from '../models/Colaborador';
 
 interface FeriasAusenciaRow extends RowDataPacket, FeriasAusenciaDetalhada {}
 interface CountRow extends RowDataPacket {
   total: number;
 }
-interface ColaboradorStatusRow extends RowDataPacket {
+interface ColaboradorInfoRow extends RowDataPacket {
   id: number;
   status: StatusColaborador;
   gestor_id: number | null;
@@ -25,7 +25,7 @@ const BASE_SELECT_AUSENCIA = `
     c.nome_completo AS colaborador_nome,
     c.matricula AS colaborador_matricula,
     d.nome AS departamento_nome,
-    ca.nome_completo AS aprovador_nome
+    COALESCE(ca.nome_completo, u.nome) AS aprovador_nome
   FROM ferias_ausencias fa
   INNER JOIN colaboradores c ON c.id = fa.colaborador_id
   INNER JOIN departamentos d ON d.id = c.departamento_id
@@ -42,17 +42,14 @@ export class FeriasAusenciaRepository {
       conditions.push('fa.colaborador_id = ?');
       params.push(filters.colaborador_id);
     }
-
     if (filters.gestor_id !== undefined) {
       conditions.push('(c.gestor_id = ? OR c.id = ?)');
       params.push(filters.gestor_id, filters.gestor_id);
     }
-
     if (filters.tipo !== undefined) {
       conditions.push('fa.tipo = ?');
       params.push(filters.tipo);
     }
-
     if (filters.status !== undefined) {
       conditions.push('fa.status = ?');
       params.push(filters.status);
@@ -92,8 +89,8 @@ export class FeriasAusenciaRepository {
     return rows.length > 0 ? rows[0] : null;
   }
 
-  async findColaboradorInfo(colaboradorId: number): Promise<ColaboradorStatusRow | null> {
-    const [rows] = await pool.execute<ColaboradorStatusRow[]>(
+  async findColaboradorInfo(colaboradorId: number): Promise<ColaboradorInfoRow | null> {
+    const [rows] = await pool.execute<ColaboradorInfoRow[]>(
       'SELECT id, status, gestor_id FROM colaboradores WHERE id = ? LIMIT 1',
       [colaboradorId]
     );
@@ -154,11 +151,7 @@ export class FeriasAusenciaRepository {
     observacao: string | null,
     novoStatusColaborador?: StatusColaborador
   ): Promise<FeriasAusenciaDetalhada> {
-    const connection = await pool.getConnection();
-
-    try {
-      await connection.beginTransaction();
-
+    await withTransaction(async (connection) => {
       await connection.execute(
         `UPDATE ferias_ausencias
          SET status = ?, aprovado_por = ?, observacao = COALESCE(?, observacao)
@@ -172,16 +165,9 @@ export class FeriasAusenciaRepository {
           [novoStatusColaborador, colaboradorId]
         );
       }
+    });
 
-      await connection.commit();
-
-      const updated = await this.findById(id);
-      return updated!;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    const updated = await this.findById(id);
+    return updated!;
   }
 }

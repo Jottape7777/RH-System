@@ -1,5 +1,5 @@
 import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { pool } from '../config/database';
+import { pool, withTransaction } from '../config/database';
 import {
   ColaboradorFolhaInfo,
   FolhaPagamentoDetalhada,
@@ -16,10 +16,10 @@ interface CountRow extends RowDataPacket {
   total: number;
 }
 interface AnoRow extends RowDataPacket {
-  ano_vigencia: number;
+  ano_vigencia: number | null;
 }
 
-export interface FolhaCalculadaPayload {
+export interface FolhaCalculadaRecord {
   colaborador_id: number;
   competencia: string;
   salario_bruto: number;
@@ -56,17 +56,14 @@ export class FolhaPagamentoRepository {
       conditions.push('fp.colaborador_id = ?');
       params.push(filters.colaborador_id);
     }
-
     if (filters.gestor_id !== undefined) {
       conditions.push('(c.gestor_id = ? OR c.id = ?)');
       params.push(filters.gestor_id, filters.gestor_id);
     }
-
     if (filters.competencia !== undefined) {
       conditions.push('fp.competencia = ?');
       params.push(filters.competencia);
     }
-
     if (filters.status !== undefined) {
       conditions.push('fp.status = ?');
       params.push(filters.status);
@@ -129,7 +126,6 @@ export class FolhaPagamentoRepository {
       return exactRows;
     }
 
-    // Fallback para a tabela vigente mais recente caso o ano consultado ainda não tenha sido cadastrado
     const [latestYearRows] = await pool.execute<AnoRow[]>(
       'SELECT MAX(ano_vigencia) AS ano_vigencia FROM tabelas_tributarias WHERE ativo = TRUE'
     );
@@ -176,7 +172,7 @@ export class FolhaPagamentoRepository {
     return new Set(rows.map((r) => Number(r.colaborador_id)));
   }
 
-  async upsertRascunho(data: FolhaCalculadaPayload): Promise<FolhaPagamentoDetalhada> {
+  async upsertRascunho(data: FolhaCalculadaRecord): Promise<FolhaPagamentoDetalhada> {
     await pool.execute<ResultSetHeader>(
       `INSERT INTO folha_pagamento (
         colaborador_id, competencia, salario_bruto, adicionais,
@@ -213,16 +209,15 @@ export class FolhaPagamentoRepository {
     return saved!;
   }
 
-  async insertLoteRascunho(items: FolhaCalculadaPayload[]): Promise<number> {
+  async insertLoteRascunho(items: FolhaCalculadaRecord[]): Promise<number> {
     if (items.length === 0) {
       return 0;
     }
 
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
-
-      const placeholders = items.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'RASCUNHO')").join(', ');
+    return withTransaction(async (connection) => {
+      const placeholders = items
+        .map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'RASCUNHO')")
+        .join(', ');
       const values: unknown[] = [];
 
       for (const item of items) {
@@ -249,14 +244,8 @@ export class FolhaPagamentoRepository {
         values
       );
 
-      await connection.commit();
       return result.affectedRows;
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+    });
   }
 
   async updateStatus(

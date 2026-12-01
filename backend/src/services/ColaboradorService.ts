@@ -12,9 +12,17 @@ import {
 } from '../models/Colaborador';
 import { AuthTokenPayload, UserRole } from '../models/Usuario';
 import { ColaboradorRepository } from '../repositories/ColaboradorRepository';
+import { isValidCpf, sanitizeCpf } from '../utils/cpfValidator';
 
 export class ColaboradorService {
   constructor(private readonly colaboradorRepository: ColaboradorRepository) {}
+
+  private toIsoDate(value: string | Date): string {
+    if (value instanceof Date) {
+      return value.toISOString().slice(0, 10);
+    }
+    return String(value).slice(0, 10);
+  }
 
   async list(
     filters: ListColaboradoresFilter,
@@ -23,8 +31,14 @@ export class ColaboradorService {
     const scopedFilters: ListColaboradoresFilter = { ...filters };
 
     if (requester.role === 'COLABORADOR') {
+      if (!requester.colaboradorId) {
+        return { items: [], total: 0, page: filters.page, limit: filters.limit, totalPages: 1 };
+      }
       scopedFilters.colaborador_id = requester.colaboradorId;
     } else if (requester.role === 'GESTOR') {
+      if (!requester.colaboradorId) {
+        return { items: [], total: 0, page: filters.page, limit: filters.limit, totalPages: 1 };
+      }
       scopedFilters.gestor_id = requester.colaboradorId;
     }
 
@@ -75,7 +89,7 @@ export class ColaboradorService {
       const salarioMinimo = await this.colaboradorRepository.findSalarioMinimoVigente();
       if (salarioMinimo !== null && salario < salarioMinimo) {
         throw new AppError(
-          `Para regime CLT, o salário (R$ ${salario.toFixed(2)}) não pode ser inferior ao Salário Mínimo vigente (R$ ${salarioMinimo.toFixed(2)}).`,
+          `Para contratação CLT, o salário (R$ ${salario.toFixed(2)}) não pode ser inferior ao Salário Mínimo vigente (R$ ${salarioMinimo.toFixed(2)}).`,
           422
         );
       }
@@ -83,6 +97,14 @@ export class ColaboradorService {
   }
 
   async create(data: CreateColaboradorDTO): Promise<ColaboradorDetalhado> {
+    const cpfLimpo = sanitizeCpf(data.cpf);
+    if (!isValidCpf(cpfLimpo)) {
+      throw new AppError(
+        'CPF inválido: dígitos verificadores incorretos. Utilize um CPF válido (ex: gerado no 4Devs).',
+        422
+      );
+    }
+
     const departamento = await this.colaboradorRepository.findDepartamentoStatus(
       data.departamento_id
     );
@@ -103,6 +125,11 @@ export class ColaboradorService {
       }
     }
 
+    const pisLimpo = data.pis_pasep ? data.pis_pasep.replace(/\D/g, '') : null;
+    if (pisLimpo !== null && pisLimpo.length !== 11) {
+      throw new AppError('O PIS/PASEP deve conter 11 dígitos numéricos.', 422);
+    }
+
     const role: UserRole = data.role ?? 'COLABORADOR';
     const senhaPlana = data.senha_inicial?.trim() || 'Rh@2026';
     const senhaHash = await bcrypt.hash(senhaPlana, 10);
@@ -112,8 +139,11 @@ export class ColaboradorService {
         ...data,
         matricula: data.matricula.trim().toUpperCase(),
         nome_completo: data.nome_completo.trim(),
-        cpf: data.cpf.replace(/\D/g, ''),
+        cpf: cpfLimpo,
         email_corporativo: data.email_corporativo.trim().toLowerCase(),
+        pis_pasep: pisLimpo,
+        ctps_numero: data.ctps_numero?.trim() || null,
+        ctps_serie: data.ctps_serie?.trim() || null,
         regime_contratacao: regime,
       },
       senhaHash,
@@ -147,9 +177,21 @@ export class ColaboradorService {
       }
     }
 
+    const pisLimpo =
+      data.pis_pasep !== undefined
+        ? data.pis_pasep
+          ? data.pis_pasep.replace(/\D/g, '')
+          : null
+        : undefined;
+
+    if (pisLimpo !== undefined && pisLimpo !== null && pisLimpo.length !== 11) {
+      throw new AppError('O PIS/PASEP deve conter 11 dígitos numéricos.', 422);
+    }
+
     return this.colaboradorRepository.updateDadosCadastrais(id, {
       ...data,
       ...(data.nome_completo !== undefined ? { nome_completo: data.nome_completo.trim() } : {}),
+      ...(pisLimpo !== undefined ? { pis_pasep: pisLimpo } : {}),
     });
   }
 
@@ -170,10 +212,7 @@ export class ColaboradorService {
       colaborador.cargo_id === data.cargo_novo_id &&
       colaborador.salario_atual === data.salario_novo
     ) {
-      throw new AppError(
-        'A movimentação deve alterar o cargo, o salário ou ambos.',
-        400
-      );
+      throw new AppError('A movimentação deve alterar o cargo, o salário ou ambos.', 400);
     }
 
     await this.validarRegrasSalarioECargo(
@@ -208,7 +247,7 @@ export class ColaboradorService {
     dataDemissao: string,
     requester: AuthTokenPayload
   ): Promise<ColaboradorDetalhado> {
-    if (colaboradorId === requester.colaboradorId) {
+    if (requester.colaboradorId !== null && colaboradorId === requester.colaboradorId) {
       throw new AppError('Você não pode realizar o próprio desligamento.', 403);
     }
 
@@ -220,7 +259,7 @@ export class ColaboradorService {
       throw new AppError('Este colaborador já se encontra desligado.', 409);
     }
 
-    const admissao = String(colaborador.data_admissao).slice(0, 10);
+    const admissao = this.toIsoDate(colaborador.data_admissao);
     if (dataDemissao < admissao) {
       throw new AppError(
         `A data de demissão (${dataDemissao}) não pode ser anterior à data de admissão (${admissao}).`,
